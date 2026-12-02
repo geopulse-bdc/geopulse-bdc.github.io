@@ -326,6 +326,8 @@ function Events() {
     query.outFields = ["*"];
     query.outSpatialReference = view.current.spatialReference;
     query.maxRecordCountFactor = 5;
+    // let Esri's CDN answer repeat queries instead of the database
+    query.cacheHint = true;
 
     function runQuery() {
       eventFeatureLayer
@@ -906,9 +908,16 @@ function Events() {
     newQuery.where = `eventid = ${eventid}`;
     // simplify polygons server-side; units are metres (layer is Web Mercator), ~0.01 degrees
     newQuery.maxAllowableOffset = 1000;
+    // let Esri's CDN answer repeat queries instead of the database
+    newQuery.cacheHint = true;
 
     // points and lines are optional extras: if their query fails the polygons still show
-    const extrasQuery = { where: `eventid = ${eventid}`, outFields: ["*"], returnGeometry: true };
+    const extrasQuery = {
+      where: `eventid = ${eventid}`,
+      outFields: ["*"],
+      returnGeometry: true,
+      cacheHint: true,
+    };
 
     function runQuery() {
       Promise.all([
@@ -1128,6 +1137,8 @@ function Events() {
     newQuery.returnGeometry = true;
     newQuery.outFields = ["*"];
     newQuery.where = `eventid = ${attributes.eventid}`;
+    // let Esri's CDN answer repeat queries instead of the database
+    newQuery.cacheHint = true;
 
     // TESTING
     function runQuery() {
