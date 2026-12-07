@@ -31,6 +31,16 @@ import {
   timePeriodLabels,
 } from "@/config/datasets";
 
+// Region names come from an external service: encode them so Highcharts renders them as
+// literal text, never as markup (it parses titles and tooltips as HTML).
+const escapeHtml = (v: unknown) =>
+  String(v ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+
 // Keys that resolve to Object.prototype members on a plain object; never valid as data keys.
 const RESERVED_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
@@ -580,7 +590,7 @@ export const Region = ({
                   title: {
                     text:
                       (currentSubnational.refAreaName
-                        ? currentSubnational.refAreaName + ", "
+                        ? escapeHtml(currentSubnational.refAreaName) + ", "
                         : "") +
                       comparisonTitles(
                         state?.currentHazard,
@@ -727,7 +737,7 @@ export const Region = ({
                           break;
                       }
 
-                      return `<b>${this.point.NAME_1}</b><br/>${value + append}`;
+                      return `<b>${escapeHtml(this.point.NAME_1)}</b><br/>${value + append}`;
                     },
                     backgroundColor: "#212121",
                     style: {
@@ -828,7 +838,7 @@ export const Region = ({
                   title: {
                     text:
                       (currentSubnational.refAreaName
-                        ? currentSubnational.refAreaName + ", "
+                        ? escapeHtml(currentSubnational.refAreaName) + ", "
                         : "") +
                       comparisonTitles(
                         state?.currentHazard,
