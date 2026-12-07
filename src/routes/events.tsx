@@ -230,7 +230,7 @@ function Events() {
   // cyclone tracks and epicentres (geopulse_episodes layers 1 and 2) for the focused event
   const trackLayer = useRef<GraphicsLayer>(null);
   // points + lines of the focused event, grouped by episodeid (drawn with the matching polygons)
-  const trackByEpisode = useRef<Record<number, any[]>>({});
+  const trackByEpisode = useRef<Record<number, any[]>>(Object.create(null));
   // interval that turns the cyclone current-position marker
   const spinTimer = useRef<number | null>(null);
   const groupLayer = useRef<GroupLayer>(null);
@@ -586,7 +586,7 @@ function Events() {
       unweightedEventLayer.current.graphics.removeAll(); // remove graphics from graphics layers
       weightedEventLayer.current.graphics.removeAll();
       trackLayer.current?.graphics.removeAll();
-      trackByEpisode.current = {};
+      trackByEpisode.current = Object.create(null);
       stopSpin();
       setFocusedFeatures(null); // reset focused features in state
       setKeys(null); // hide the map key
@@ -929,7 +929,10 @@ function Events() {
           console.log("events: ", result);
 
           // lines first so points draw on top of them
-          const grouped: Record<number, any[]> = {};
+          // Prototype-free accumulators: episodeid comes from an external service, so a key
+          // like "__proto__" or "constructor" must not resolve to an inherited member.
+          // (Not Map: in this file `Map` is the ArcGIS Map class.)
+          const grouped: Record<number, any[]> = Object.create(null);
           for (const f of [...(lines?.features ?? []), ...(points?.features ?? [])]) {
             (grouped[f.attributes.episodeid] ??= []).push(f);
           }
@@ -942,7 +945,7 @@ function Events() {
                 (groups[id] ??= []).push(feature);
                 return groups;
               },
-              {} as Record<number, typeof result.features>,
+              Object.create(null) as Record<number, typeof result.features>,
             ),
           ).sort(
             (a, b) => a[0].attributes.episodeid - b[0].attributes.episodeid,

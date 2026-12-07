@@ -31,6 +31,9 @@ import {
   timePeriodLabels,
 } from "@/config/datasets";
 
+// Keys that resolve to Object.prototype members on a plain object; never valid as data keys.
+const RESERVED_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
 export const Region = ({
   defaultIso3,
   topojson,
@@ -423,7 +426,21 @@ export const Region = ({
     return mapData;
   }
 
-  const arrangeData = (data: Feature[]) => {
+  const arrangeData = (rawData: Feature[]) => {
+    // Records come from an external service: keep only well-formed rows for this dataset's
+    // permitted measures, and reject keys that would resolve to Object.prototype members.
+    const allowedMeasures = new Set(
+      urlObject[state?.currentHazard][state?.currentExposure].measure,
+    );
+    const data = rawData.filter(
+      (entry: Feature) =>
+        entry != null &&
+        typeof entry["MEASURE"] === "string" &&
+        allowedMeasures.has(entry["MEASURE"]) &&
+        typeof entry["REF_AREA"] === "string" &&
+        !RESERVED_KEYS.has(entry["REF_AREA"]),
+    );
+
     console.log("arrange data input!: ", data);
     console.log(
       "Arrange data adm0 input: ",
@@ -475,7 +492,8 @@ export const Region = ({
         }
 
         return acc;
-      }, {});
+        // prototype-free accumulator: externally supplied keys can't reach Object.prototype
+      }, Object.create(null) as Record<string, MeasureRange>);
     console.log(
       "ADM1 Min and Max by Measure across all Thresholds: ",
       mapLegendValueRange,
@@ -499,7 +517,7 @@ export const Region = ({
 
         acc[key].push(entry);
         return acc;
-      }, {});
+      }, Object.create(null) as Record<string, Feature[]>);
     console.log("adm1Data ", adm1Data);
 
     return { adm1Data, adm0ChartData, mapLegendValueRange };
