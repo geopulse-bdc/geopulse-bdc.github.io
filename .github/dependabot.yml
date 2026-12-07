@@ -1,0 +1,9 @@
+# Dependency updates arrive as reviewable pull requests that change package-lock.json,
+# instead of drifting silently between builds (SCA-01).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
