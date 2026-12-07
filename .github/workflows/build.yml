@@ -24,14 +24,36 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 24
+          cache: npm
 
+      # npm ci installs exactly what package-lock.json records and fails if it
+      # disagrees with package.json; it never rewrites the lockfile.
       - name: Install dependencies
-        run: npm install
+        run: npm ci
+
+      # Blocks the deploy on high/critical advisories in shipped dependencies.
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Audit all dependencies (report only)
+        run: npm audit || true
 
       - name: Build site
         run: npm run build
         env:
           VITE_BASE: ${{ vars.VITE_BASE }}
+
+      - name: Generate SBOM
+        run: npm sbom --sbom-format cyclonedx > sbom.cdx.json
+
+      - name: Retain lockfile and SBOM for this deployment
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-record-${{ github.sha }}
+          path: |
+            package-lock.json
+            sbom.cdx.json
+          retention-days: 90
 
       - name: Upload static files as artifact
         id: deployment
