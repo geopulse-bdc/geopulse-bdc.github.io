@@ -13,7 +13,6 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    environment: github-pages
     # The build runs third-party code (dependencies, actions), so it only gets read access:
     # no Pages write and no OIDC token.
     permissions:
