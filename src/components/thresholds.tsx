@@ -20,67 +20,83 @@ import { Beach20FilledIcon } from "@/components/icons/fluent-beach-20-filled";
 import { WeatherSnowflake20FilledIcon } from "@/components/icons/fluent-weather-snowflake-20-filled";
 import { WeatherSunny20FilledIcon } from "@/components/icons/fluent-weather-sunny-20-filled";
 
+// Bracket mark on the temperature scale: a horizontal bar with a tick on one end.
+// Rendered as JSX (not an HTML string) so no raw HTML is injected into the page.
+const Bracket = ({
+  side,
+  color,
+}: {
+  side: "left" | "right";
+  color: string;
+}) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width="60"
+    height="40"
+    viewBox="0 0 60 40"
+    aria-hidden="true"
+  >
+    <rect x="20" y="20" width="15" height="3" rx="2" fill={color} />
+    <rect
+      x={side === "left" ? 20 : 34}
+      y="14"
+      width="3"
+      height="15"
+      rx="2"
+      fill={color}
+    />
+  </svg>
+);
+
 const labels = [
   {
     name: "ICING DAYS",
     position: 0,
     icon: WeatherSnowflake20FilledIcon,
     color: "#4FADD0",
-    svg: "",
+    svg: null,
   },
   {
     name: "",
     position: 100,
     icon: "",
     color: "#FFC800",
-    svg: `<svg xmlns=http://www.w3.org/2000/svg width="60" height="40" viewBox="0 0 60 40">
-      <rect x="20" y="20" width="15" height="3" rx="2" fill="#FFC107"/>
-      <rect x="20" y="14" width="3" height="15" rx="2" fill="#FFC107"/>
-    </svg>`,
+    svg: <Bracket side="left" color="#FFC107" />,
   },
   {
     name: "TROPICAL NIGHTS",
     position: 85,
     icon: Beach20FilledIcon,
     color: "#FFC800",
-    svg: "",
+    svg: null,
   },
   {
     name: "",
     position: 92,
     icon: "",
     color: "#FFC800",
-    svg: `<svg xmlns=http://www.w3.org/2000/svg width="60" height="40" viewBox="0 0 60 40">
-      <rect x="20" y="20" width="15" height="3" rx="2" fill="#FFC107"/>
-      <rect x="34" y="14" width="3" height="15" rx="2" fill="#FFC107"/>
-    </svg>`,
+    svg: <Bracket side="right" color="#FFC107" />,
   },
   {
     name: "",
     position: 100,
     icon: "",
     color: "#FF0000",
-    svg: `<svg xmlns=http://www.w3.org/2000/svg width="60" height="40" viewBox="0 0 60 40">
-      <rect x="20" y="20" width="15" height="3" rx="2" fill="#FF0000"/>
-      <rect x="20" y="14" width="3" height="15" rx="2" fill="#FF0000"/>
-    </svg>`,
+    svg: <Bracket side="left" color="#FF0000" />,
   },
   {
     name: "HOT DAYS",
     position: 97,
     icon: WeatherSunny20FilledIcon,
     color: "#FF0000",
-    svg: "",
+    svg: null,
   },
   {
     name: "",
     position: 96,
     icon: "",
     color: "#FF0000",
-    svg: `<svg xmlns=http://www.w3.org/2000/svg width="60" height="40" viewBox="0 0 60 40">
-      <rect x="20" y="20" width="15" height="3" rx="2" fill="#FF0000"/>
-      <rect x="34" y="14" width="3" height="15" rx="2" fill="#FF0000"/>
-    </svg>`,
+    svg: <Bracket side="right" color="#FF0000" />,
   },
 ];
 
@@ -193,10 +209,7 @@ export const Thresholds = () => {
                     <span
                       className={`text-xs w-[42px] mt-0.5 flex items-end ${label.name && label.name === measureMapper[state.currentMeasure.id]?.toUpperCase() ? "font-bold text-white" : "text-muted-foreground"}`}
                     >
-                      <div
-                        dangerouslySetInnerHTML={{ __html: label.svg }}
-                        className="w-6 h-9"
-                      />
+                      <div className="w-6 h-9">{label.svg}</div>
                       <div className="">
                         {label.icon &&
                           React.createElement(label.icon, {
