@@ -20,7 +20,7 @@ import {
 
 import { Exporting } from "@highcharts/react/options/Exporting";
 
-import { countryByIso3 } from "@/config/isoCountries";
+import { countryByIso3, isValidIso3 } from "@/config/isoCountries";
 import { MapDisclaimer } from "@/components/MapDisclaimer";
 import {
   urlObject,
@@ -185,6 +185,13 @@ export const Region = ({
 
   // fetch new data when country, hazard or exposure changes
   useEffect(() => {
+    // topology not loaded yet; the effect re-runs when it arrives
+    if (!topojson) return;
+
+    // cancels in-flight requests when the inputs change or the panel unmounts,
+    // so a slow earlier response can't overwrite a newer one
+    const controller = new AbortController();
+
     var loadCountryData = async (iso3: string) => {
       // reset subnational value when the iso3 property is not null and does not match the iso3 property of the new country
       if (currentSubnational.iso3 && currentSubnational.iso3 !== iso3) {
@@ -211,7 +218,7 @@ export const Region = ({
       setPolygons(countryPolygons);
 
       // run query based on iso3
-      const queryResults = await query(iso3);
+      const queryResults = await query(iso3, controller.signal);
 
       // first data organization based on filters
       const arrangedData = arrangeData(queryResults);
@@ -241,7 +248,11 @@ export const Region = ({
       //     state?.setScenario(urlObject[state?.currentHazard][state?.currentExposure].scenarios[0]);
       // }
     };
-    loadCountryData(iso3);
+    loadCountryData(iso3).catch((err) => {
+      if (err?.name !== "AbortError") console.error(err);
+    });
+
+    return () => controller.abort();
   }, [iso3, state?.currentHazard, state?.currentExposure, topojson]);
 
   // re-process already-fetched data
@@ -261,7 +272,11 @@ export const Region = ({
     setMapChartData(mapChartDataPrep(chartData.adm1Data));
   }, [state?.currentTime, state?.currentScenario]);
 
-  async function query(iso3: string) {
+  async function query(iso3: string, signal: AbortSignal) {
+    // revalidate at the query boundary: only allowlisted codes are ever interpolated
+    // into the where clause (URL encoding is not query escaping)
+    if (!isValidIso3(iso3)) throw new Error("Invalid ISO3 code");
+
     const whereClause = `ISO3 IN ('${iso3}')`;
     const queryString = `where=${encodeURIComponent(whereClause)}`;
     const url =
@@ -269,6 +284,7 @@ export const Region = ({
       `?${queryString}`;
 
     const idResult = await fetch(url, {
+      signal,
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({
@@ -278,7 +294,10 @@ export const Region = ({
       }),
     });
 
-    const { objectIds } = await idResult.json();
+    const { objectIds, error } = await idResult.json();
+    if (error || !Array.isArray(objectIds)) {
+      throw new Error("Unable to retrieve record ids for " + iso3);
+    }
     const maxRecordsPerQuery = 5000;
     const tableData: Feature[] = [];
 
@@ -290,6 +309,7 @@ export const Region = ({
 
       const end = Math.min(start + maxRecordsPerQuery, objectIds.length);
       const res = await fetch(url, {
+        signal,
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body: new URLSearchParams({

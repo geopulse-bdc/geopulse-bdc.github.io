@@ -195,6 +195,14 @@ export const isoCountries: CountryString[] = [
   { iso3: "ZWE", name: "Zimbabwe" },
 ];
 
+// Allowlist of country codes selectable in Compare. Use this (not countryByIso3, which also
+// holds event territories) to validate any ISO3 value that comes from outside the app.
+export const iso3Codes: string[] = isoCountries.map((c) => c.iso3);
+
+const iso3Set = new Set(iso3Codes);
+export const isValidIso3 = (v: unknown): v is string =>
+  typeof v === "string" && iso3Set.has(v);
+
 export type CountryString = {
   iso3: string;
   name: string;

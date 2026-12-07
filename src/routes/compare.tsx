@@ -1,5 +1,5 @@
 import { useContext, useState, useCallback, useEffect } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { z } from 'zod'
 
 import { AppStateContext, AppActionsContext } from "../app";
@@ -8,17 +8,35 @@ import { Region } from "../components/region";
 import { Thresholds } from "../components/thresholds";
 
 import { comparisonNote } from "../config/datasets";
+import { iso3Codes } from "../config/isoCountries";
 
-
+// Exact membership in the country allowlist: anything else supplied in the URL is rejected
+// (renders InvalidCompare); the defaults apply only when the parameter is absent.
 const searchSchema = z.object({
-  country1: z.coerce.string().default('NLD'),
-  country2: z.coerce.string().default('BGD')
+  country1: z.enum(iso3Codes).default('NLD'),
+  country2: z.enum(iso3Codes).default('BGD')
 });
 
 export const Route = createFileRoute("/compare")({
   component: CompareView,
-  validateSearch: searchSchema
+  validateSearch: searchSchema,
+  errorComponent: InvalidCompare
 });
+
+function InvalidCompare() {
+  return (
+    <div className="bg-[#1E1E1E] w-full flex flex-col items-center gap-3 pt-32 pb-15 text-white">
+      <p>Unknown country in the comparison link.</p>
+      <Link
+        to="/compare"
+        search={{ country1: "NLD", country2: "BGD" }}
+        className="underline"
+      >
+        Open the default comparison
+      </Link>
+    </div>
+  );
+}
 
 function CompareView() {
   const actions = useContext(AppActionsContext);
