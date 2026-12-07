@@ -30,3 +30,4 @@ package-lock.json
 # local session change logs
 docs/*.md
 docs/*.docx
+docs/agol-monitor/*
