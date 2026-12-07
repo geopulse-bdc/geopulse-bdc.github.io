@@ -7,6 +7,11 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    # @highcharts/react 5.x breaks the production build of the Compare page
+    # ("Class extends value undefined" in a Highcharts chunk); stay on 4.x until that is resolved.
+    ignore:
+      - dependency-name: "@highcharts/react"
+        update-types: ["version-update:semver-major"]
 
   # Keeps the SHA-pinned actions in .github/workflows current (CI-02).
   - package-ecosystem: github-actions

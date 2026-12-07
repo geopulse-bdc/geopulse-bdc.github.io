@@ -1,5 +1,5 @@
 import { useContext, useState, useCallback, useEffect } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, SearchParamError } from "@tanstack/react-router";
 import { z } from 'zod'
 
 import { AppStateContext, AppActionsContext } from "../app";
@@ -11,7 +11,7 @@ import { comparisonNote } from "../config/datasets";
 import { iso3Codes } from "../config/isoCountries";
 
 // Exact membership in the country allowlist: anything else supplied in the URL is rejected
-// (renders InvalidCompare); the defaults apply only when the parameter is absent.
+// (renders CompareError); the defaults apply only when the parameter is absent.
 const searchSchema = z.object({
   country1: z.enum(iso3Codes).default('NLD'),
   country2: z.enum(iso3Codes).default('BGD')
@@ -20,13 +20,22 @@ const searchSchema = z.object({
 export const Route = createFileRoute("/compare")({
   component: CompareView,
   validateSearch: searchSchema,
-  errorComponent: InvalidCompare
+  errorComponent: CompareError
 });
 
-function InvalidCompare() {
+// The route's error page catches every error on this route, so only blame the link when the
+// search parameters actually failed validation; anything else is logged and reported as such.
+function CompareError({ error }: { error: unknown }) {
+  const invalidSearch = error instanceof SearchParamError;
+  if (!invalidSearch) console.error(error);
+
   return (
     <div className="bg-[#1E1E1E] w-full flex flex-col items-center gap-3 pt-32 pb-15 text-white">
-      <p>Unknown country in the comparison link.</p>
+      <p>
+        {invalidSearch
+          ? "Unknown country in the comparison link."
+          : "Something went wrong loading the comparison."}
+      </p>
       <Link
         to="/compare"
         search={{ country1: "NLD", country2: "BGD" }}
