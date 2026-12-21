@@ -37,13 +37,13 @@ export const Route = createFileRoute("/home")({
 
 // Hero type scales with screen *height* at xl (the way earthgenome.org sizes its hero), so the whole
 // first screen — headline, subtitle and cards — fits any laptop from ~630px to ~1020px of height.
-// Below xl it keeps fixed sizes, since phones and tablets scroll the hero rather than fit it.
+// The subtitle starts scaling at lg. On smaller screens the hero scrolls with fixed type sizes.
 // The title's slope is steeper than a plain svh value (≈45px at 630 tall, ≈70px at 860, ≈87px at
 // 1020) so short screens give up the most size while 13"–16" laptops barely change.
 const heroTitle =
   "font-bold text-[40px] pb-5 xl:text-[clamp(40px,calc(10.9svh_-_24px),88px)] leading-none tracking-[-1.816px]";
 const heroSubtitle =
-  "tracking-[-1.089px] text-[16px] md:text-[29px] xl:text-[clamp(17px,2.8svh,28px)]";
+  "tracking-[-1.089px] text-[16px] md:text-[29px] lg:text-[clamp(17px,2.8svh,28px)]";
 
 const categoryDetails: Record<
   string,
@@ -558,8 +558,8 @@ function RouteComponent() {
     <div className="relative isolate bg-white">
       <TopoBackground />
       <div className="flex justify-center">
-        <div className="w-92/100 max-w-500 2xl:h-210 absolute overflow-hidden top-40 pb-16 grid grid-cols-1 lg:grid-cols-[0.5fr_1fr]">
-          <div className="col-span-full flex flex-col gap-y-10 lg:gap-y-30 2xl:justify-between">
+        <div className="w-92/100 max-w-500 absolute top-40 lg:top-[clamp(112px,17svh,160px)] pb-16 grid grid-cols-1 lg:grid-cols-[0.5fr_1fr]">
+          <div className="col-span-full flex flex-col gap-y-10 lg:gap-y-[clamp(24px,calc(30svh_-_165px),120px)]">
             <div className="lg:w-auto max-w-120 lg:max-w-100 grid text-black text-left z-1">
               {Object.entries(categoryDetails).map(([key, details]) => (
                 <div
