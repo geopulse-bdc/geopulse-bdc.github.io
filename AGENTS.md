@@ -27,3 +27,6 @@ Run `npm run lint` and `npm run build` after installing with `npm ci --ignore-sc
 what was checked and any limitation (for example, an unavailable ArcGIS
 service). Use the pull request template for the summary, validation, and data
 impact.
+
+Compare lint and TypeScript diagnostics with the base branch. Report existing
+failures separately and resolve new regressions before handoff.

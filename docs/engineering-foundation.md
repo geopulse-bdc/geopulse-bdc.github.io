@@ -45,3 +45,6 @@ Before merging a data or configuration change:
 
 These are practical review checks, not a new approval gate. Small UI-only
 changes can include a screenshot or brief interaction check alongside build results.
+
+Compare lint and TypeScript diagnostics with the base branch. Report existing
+failures separately and resolve new regressions before handoff.
