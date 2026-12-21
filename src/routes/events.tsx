@@ -1,3 +1,4 @@
+import type Graphic from "@arcgis/core/Graphic.js";
 // creates file-based routing for tanstack react router
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { z } from "zod";
@@ -243,12 +244,12 @@ function Events() {
     if (!mapView || !events) return;
     const layer = eventFeatureLayer.current;
     if (!layer) return;
-    const byId = new globalThis.Map<string, __esri.Graphic>();
+    const byId = new globalThis.Map<string, Graphic>();
     for (const item of events) byId.set(String(item.attributes.eventid), item);
 
     let disposed = false;
     let request = 0;
-    let hovered: __esri.Graphic | undefined;
+    let hovered: Graphic | undefined;
     const hitEvent = async (point: { x: number; y: number }) => {
       try {
         const { results } = await mapView.hitTest(point, { include: [layer] });
