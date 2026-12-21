@@ -10,7 +10,7 @@ deployed to GitHub Pages.
 Requirements: Node.js 24 (the deployment workflow uses this version) and npm.
 
 ```bash
-npm ci
+npm ci --ignore-scripts
 npm run dev
 ```
 
@@ -30,9 +30,17 @@ npm run build
 ```
 
 `npm run test -- --run` is available for tests when they exist. The build output
-is written to `dist/` and should not be committed. The same lint/build commands
-run in the repository workflow; dependency installation uses the committed
-`package-lock.json`.
+is written to `dist/` and should not be committed. The Pages workflow audits dependencies and runs the build.
+Run lint and `npx tsc -p tsconfig.app.json --noEmit` locally. Both currently
+report existing issues, so compare diagnostics with the base branch.
+
+## Finding the relevant code
+
+- [App](src/app.tsx) sets up hash routing and shared filters. The router generates
+  `src/routeTree.gen.ts` from the route files.
+- [Events](src/routes/events.tsx) owns event and exposure queries.
+- [Grid](src/routes/grid.tsx) and [El Niño](src/routes/elnino.tsx) use tiled imagery.
+- [Compare](src/routes/compare.tsx) coordinates two [Highcharts panels](src/components/region.tsx).
 
 ## Data and change safety
 

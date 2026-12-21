@@ -7,13 +7,17 @@ safe to validate, and proportionate to their risk.
 ## Repository baseline
 
 - Stack: React, TypeScript, Vite, Tailwind CSS, TanStack Router, and ArcGIS.
-- Local setup: Node.js 24 and `npm ci`.
+- Local setup: Node.js 24 and `npm ci --ignore-scripts`.
 - Development: `npm run dev`.
 - Required routine checks: `npm run lint` and `npm run build`.
 - Deployment: `.github/workflows/build.yml` builds and deploys `dist/` to
   GitHub Pages on pushes to `main`.
 
 ## Human/agent work contract
+
+People define the outcome, decide what the data means, review the result and
+authorize publication. Assistants can investigate, edit, test and document
+within the agreed scope. Use only permitted tools and information.
 
 1. State the intended outcome and keep the diff focused on it.
 2. Read the nearby code and existing configuration before changing behavior.
@@ -40,4 +44,4 @@ Before merging a data or configuration change:
   a short explanation in the PR.
 
 These are practical review checks, not a new approval gate. Small UI-only
-changes still need only the ordinary lint/build validation.
+changes can include a screenshot or brief interaction check alongside build results.

@@ -23,7 +23,7 @@ configuration, `dist/`, or dependency-lock churn unrelated to the change.
 
 ## Before handoff
 
-Run `npm run lint` and `npm run build` after installing with `npm ci`. Report
+Run `npm run lint` and `npm run build` after installing with `npm ci --ignore-scripts`. Report
 what was checked and any limitation (for example, an unavailable ArcGIS
 service). Use the pull request template for the summary, validation, and data
 impact.
