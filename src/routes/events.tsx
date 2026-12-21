@@ -1685,7 +1685,7 @@ function Events() {
           </div>
         </div>
         <div
-          className={`absolute z-2 bottom-65 md:bottom-2 rounded-lg rounded-t-xl md:transition-[right] md:duration-600 md:ease-in-out ${eventPopup == "all events" ? "md:right-2" : "md:-right-100 invisible"} md:visible max-h-full w-full md:w-[350px] flex flex-col cursor-default draggable ${eventsCollapsed ? "md:h-auto md:pointer-events-none" : "md:h-85/100"}`}
+          className={`absolute z-2 bottom-65 md:bottom-2 rounded-lg rounded-t-xl md:transition-[right] md:duration-600 md:ease-in-out ${eventPopup == "all events" ? "md:right-2" : "md:-right-100 invisible"} md:visible max-h-full w-full md:w-[350px] flex flex-col cursor-default draggable md:h-85/100 md:justify-end ${eventsCollapsed ? "md:pointer-events-none" : ""}`}
           style={{
             "--drag-y": `${y}px`,
             touchAction: "none",
@@ -1759,9 +1759,9 @@ function Events() {
               </div>
             </div>
           </div>
-          {/* list folds away (0fr) when collapsed, leaving only the blue header */}
+          {/* Keep the outer height stable and animate the space below the header. */}
           <div
-            className={`grid min-h-0 flex-1 transition-[grid-template-rows] duration-300 ease-out motion-reduce:transition-none ${eventsCollapsed ? "md:grid-rows-[0fr]" : "grid-rows-[1fr]"}`}
+            className={`grid grid-rows-[minmax(0,1fr)] min-h-0 flex-1 transition-[flex-grow] duration-300 ease-out motion-reduce:transition-none ${eventsCollapsed ? "md:grow-0" : ""}`}
           >
           <div className="min-h-0 overflow-hidden rounded-b-lg bg-white">
           <div
