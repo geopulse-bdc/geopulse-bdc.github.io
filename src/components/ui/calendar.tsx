@@ -82,7 +82,7 @@ function Calendar({
             : "flex h-9 items-center gap-1 rounded-md pr-1.5 pl-2.5 text-[18px] font-bold text-black",
           defaultClassNames.caption_label,
         ),
-        table: "w-full border-collapse",
+        month_grid: cn("w-full border-collapse", defaultClassNames.month_grid),
         weekdays: cn("flex", defaultClassNames.weekdays),
         weekday: cn(
           "flex-1 rounded-md text-[0.8rem] font-normal text-muted-foreground select-none",
