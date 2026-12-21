@@ -239,66 +239,6 @@ function Events() {
   const groupLayer = useRef<GroupLayer>(null);
 
   useEffect(() => {
-    const mapView = view.current;
-    if (!mapView || !events) return;
-    // Register click events on the mapView. If the eventid of the symbol graphic
-    // matches an eventid in the events array, load the event polygon and exposure values
-    const click = mapView.on("click", async (event) => {
-      const response = await mapView.hitTest(event);
-      response.results.forEach((a: any) => {
-        events.forEach((i: any) => {
-          if (i.attributes.eventid == a.graphic.attributes.eventid) {
-            focusOnEvent(
-              {
-                longitude: i.geometry.longitude,
-                latitude: i.geometry.latitude,
-              },
-              i.attributes,
-            );
-          }
-        });
-      });
-      // close symbol popup
-      mapView.closePopup();
-    });
-
-    // Register pointer movement on the mapView. Check if the mouse cursor overlaps a
-    // symbol graphic and the symbol graphic contains an object with a FeatureLayer
-    // layer. If true, check if the eventid of the symbol graphic matches an eventid
-    // in the events array and set mouse cursor to pointer style. Otherwise, close
-    // any open popup and set mouse cursor to default style.
-    const move = mapView.on("pointer-move", async (event) => {
-      const response = await mapView.hitTest(event);
-      const hasFeatureLayer = response.results.some(
-        (result) => result.layer instanceof FeatureLayer,
-      );
-      if (hasFeatureLayer) {
-        document.body.style.cursor = "pointer";
-        response.results.forEach((a: any) => {
-          if (a.graphic) {
-            events.forEach((i: any) => {
-              if (i.attributes.eventid == a.graphic.attributes.eventid) {
-                mapView.openPopup({
-                  location: i.geometry,
-                  title: i.attributes.eventname,
-                });
-                return;
-              }
-            });
-          }
-        });
-      } else {
-        document.body.style.cursor = "default";
-        mapView.closePopup();
-      }
-    });
-    return () => {
-      click.remove();
-      move.remove();
-    };
-  }, [events]);
-
-  useEffect(() => {
     // When the query string parameter matches an eventid, load the event only once when page loads
     if (events && !eventsList) {
       if (eventid !== 0 && eventid !== undefined) {
@@ -439,19 +379,6 @@ function Events() {
       const minZoom = getMinZoom(window.innerWidth, window.innerHeight);
 
       if (!state) return;
-      // Observe the width and height of the browser viewport to enforce minimum
-      // zoom level
-      const resizeObserver = new ResizeObserver((entries) => {
-        const { width, height } = entries[0].contentRect;
-        const newMinZoom = getMinZoom(width, height);
-        mapView.constraints.minZoom = Math.floor(newMinZoom);
-
-        if (mapView.zoom < newMinZoom) {
-          mapView.zoom = newMinZoom;
-        }
-      });
-      resizeObserver.observe(ref.current);
-
       // assign properties to mapView
       view.current = new MapView({
         container: ref.current,
@@ -485,6 +412,19 @@ function Events() {
       const mapView = view.current;
       scaleBarRef.current.view = mapView;
 
+      // Observe the width and height of the browser viewport to enforce minimum
+      // zoom level
+      const resizeObserver = new ResizeObserver((entries) => {
+        const { width, height } = entries[0].contentRect;
+        const newMinZoom = getMinZoom(width, height);
+        mapView.constraints.minZoom = Math.floor(newMinZoom);
+
+        if (mapView.zoom < newMinZoom) {
+          mapView.zoom = newMinZoom;
+        }
+      });
+      resizeObserver.observe(ref.current);
+
       // remove all arcgis default ui components
       mapView.ui.components = [];
       return () => {
@@ -494,6 +434,66 @@ function Events() {
       };
     }
   }, []);
+
+  useEffect(() => {
+    const mapView = view.current;
+    if (!mapView || !events) return;
+    // Register click events on the mapView. If the eventid of the symbol graphic
+    // matches an eventid in the events array, load the event polygon and exposure values
+    const click = mapView.on("click", async (event) => {
+      const response = await mapView.hitTest(event);
+      response.results.forEach((a: any) => {
+        events.forEach((i: any) => {
+          if (i.attributes.eventid == a.graphic.attributes.eventid) {
+            focusOnEvent(
+              {
+                longitude: i.geometry.longitude,
+                latitude: i.geometry.latitude,
+              },
+              i.attributes,
+            );
+          }
+        });
+      });
+      // close symbol popup
+      mapView.closePopup();
+    });
+
+    // Register pointer movement on the mapView. Check if the mouse cursor overlaps a
+    // symbol graphic and the symbol graphic contains an object with a FeatureLayer
+    // layer. If true, check if the eventid of the symbol graphic matches an eventid
+    // in the events array and set mouse cursor to pointer style. Otherwise, close
+    // any open popup and set mouse cursor to default style.
+    const move = mapView.on("pointer-move", async (event) => {
+      const response = await mapView.hitTest(event);
+      const hasFeatureLayer = response.results.some(
+        (result) => result.layer instanceof FeatureLayer,
+      );
+      if (hasFeatureLayer) {
+        document.body.style.cursor = "pointer";
+        response.results.forEach((a: any) => {
+          if (a.graphic) {
+            events.forEach((i: any) => {
+              if (i.attributes.eventid == a.graphic.attributes.eventid) {
+                mapView.openPopup({
+                  location: i.geometry,
+                  title: i.attributes.eventname,
+                });
+                return;
+              }
+            });
+          }
+        });
+      } else {
+        document.body.style.cursor = "default";
+        mapView.closePopup();
+      }
+    });
+    return () => {
+      click.remove();
+      move.remove();
+    };
+  }, [events]);
 
   // When realtimeExposure value changes, remove exposure layer from map and from group layer
   // that is stacked with the event polygons. Remove existing exposure layers, add new exposure
