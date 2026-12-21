@@ -241,60 +241,62 @@ function Events() {
   useEffect(() => {
     const mapView = view.current;
     if (!mapView || !events) return;
-    // Register click events on the mapView. If the eventid of the symbol graphic
-    // matches an eventid in the events array, load the event polygon and exposure values
-    const click = mapView.on("click", async (event) => {
-      const response = await mapView.hitTest(event);
-      response.results.forEach((a: any) => {
-        events.forEach((i: any) => {
-          if (i.attributes.eventid == a.graphic.attributes.eventid) {
-            focusOnEvent(
-              {
-                longitude: i.geometry.longitude,
-                latitude: i.geometry.latitude,
-              },
-              i.attributes,
-            );
-          }
-        });
-      });
-      // close symbol popup
-      mapView.closePopup();
-    });
+    const layer = eventFeatureLayer.current;
+    if (!layer) return;
+    const byId = new globalThis.Map<string, __esri.Graphic>();
+    for (const item of events) byId.set(String(item.attributes.eventid), item);
 
-    // Register pointer movement on the mapView. Check if the mouse cursor overlaps a
-    // symbol graphic and the symbol graphic contains an object with a FeatureLayer
-    // layer. If true, check if the eventid of the symbol graphic matches an eventid
-    // in the events array and set mouse cursor to pointer style. Otherwise, close
-    // any open popup and set mouse cursor to default style.
-    const move = mapView.on("pointer-move", async (event) => {
-      const response = await mapView.hitTest(event);
-      const hasFeatureLayer = response.results.some(
-        (result) => result.layer instanceof FeatureLayer,
-      );
-      if (hasFeatureLayer) {
-        document.body.style.cursor = "pointer";
-        response.results.forEach((a: any) => {
-          if (a.graphic) {
-            events.forEach((i: any) => {
-              if (i.attributes.eventid == a.graphic.attributes.eventid) {
-                mapView.openPopup({
-                  location: i.geometry,
-                  title: i.attributes.eventname,
-                });
-                return;
-              }
-            });
-          }
-        });
-      } else {
-        document.body.style.cursor = "default";
-        mapView.closePopup();
+    let disposed = false;
+    let request = 0;
+    let hovered: __esri.Graphic | undefined;
+    const hitEvent = async (point: { x: number; y: number }) => {
+      try {
+        const { results } = await mapView.hitTest(point, { include: [layer] });
+        if (disposed || layer !== eventFeatureLayer.current) return;
+        for (const hit of results) {
+          if (hit.type !== "graphic") continue;
+          const item = byId.get(String(hit.graphic.attributes?.eventid));
+          if (item) return item;
+        }
+      } catch (error) {
+        if (!disposed && layer === eventFeatureLayer.current) console.error(error);
+      }
+    };
+    const clearHover = () => {
+      request++;
+      if (!hovered) return;
+      hovered = undefined;
+      document.body.style.cursor = "";
+      mapView.closePopup();
+    };
+    const click = mapView.on("click", async (event) => {
+      clearHover();
+      const item = await hitEvent(event);
+      if (item?.geometry?.type !== "point") return;
+      const { longitude, latitude } = item.geometry;
+      if (longitude != null && latitude != null) {
+        focusOnEvent({ longitude, latitude }, item.attributes);
       }
     });
+    const move = mapView.on("pointer-move", async (event) => {
+      const current = ++request;
+      const item = await hitEvent(event);
+      if (current !== request || item === hovered) return;
+      if (item?.geometry?.type !== "point") return clearHover();
+      hovered = item;
+      document.body.style.cursor = "pointer";
+      mapView.openPopup({
+        location: item.geometry,
+        title: item.attributes.eventname,
+      });
+    });
+    const leave = mapView.on("pointer-leave", clearHover);
     return () => {
+      disposed = true;
       click.remove();
       move.remove();
+      leave.remove();
+      clearHover();
     };
   }, [events]);
 
