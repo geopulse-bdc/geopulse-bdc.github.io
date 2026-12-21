@@ -352,7 +352,7 @@ export const Header = () => {
               </div>
             </button>
           </PopoverTrigger>
-          <PopoverContent className="w-auto max-h-133.75 overflow-scroll p-0 my-2.5 rounded-none flex flex-col items-center">
+          <PopoverContent className="w-auto max-w-[calc(100vw-1rem)] max-h-[calc(100dvh-1rem)] overflow-x-hidden overflow-y-auto p-0 my-2.5 rounded-none flex flex-col items-center">
             <div className="w-9/10 flex flex-wrap py-5 justify-start md:justify-center gap-2">
               <Button
                 className={`font-bold ${currentDatePreset == "All Data" ? "bg-(--fundblue) text-white hover:bg-(--fundblue)/90" : "bg-(--lightgray) text-black hover:bg-(--lightgray) hover:brightness-95"} cursor-pointer`}
