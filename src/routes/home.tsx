@@ -37,7 +37,7 @@ export const Route = createFileRoute("/home")({
 
 // Hero type scales with screen *height* at xl (the way earthgenome.org sizes its hero), so the whole
 // first screen — headline, subtitle and cards — fits any laptop from ~630px to ~1020px of height.
-// Below xl it keeps fixed sizes, since phones and tablets scroll the hero rather than fit it.
+// The subtitle starts scaling at lg. On smaller screens the hero scrolls with fixed type sizes.
 // The title's slope is steeper than a plain svh value (≈45px at 630 tall, ≈70px at 860, ≈87px at
 // 1020) so short screens give up the most size while 13"–16" laptops barely change.
 const heroTitle =
