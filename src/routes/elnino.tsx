@@ -125,7 +125,7 @@ function ElninoView() {
   const map = useRef<Map | null>(null);
   const layer = useRef<ImageryTileLayer | null>(null);
   const labelsLayer = useRef<VectorTileLayer | null>(null);
-  const view = useRef<MapView>(new MapView());
+  const view = useRef<MapView | null>(null);
 
   useEffect(() => {
     // A missing file usually comes back from the dev server as index.html
@@ -167,14 +167,17 @@ function ElninoView() {
     view.current.padding = { top: 59, right: 366, bottom: 0, left: 0 }; // header + side panel
     if (scaleBarRef.current) scaleBarRef.current.view = view.current;
 
-    reactiveUtils.watch(
-      () => view.current.viewpoint,
+    const mapView = view.current;
+    const watcher = reactiveUtils.watch(
+      () => mapView.viewpoint,
       (viewpoint) => {
         if (viewpoint) setPosition(viewpoint);
       },
     );
     return () => {
-      view.current.destroy();
+      watcher.remove();
+      mapView.destroy();
+      view.current = null;
     };
   }, []);
 
@@ -219,8 +222,10 @@ function ElninoView() {
 
   // hovering the map highlights the matching legend cell
   useEffect(() => {
-    const pointerTracker = view.current.on("pointer-move", async (event) => {
-      const response = await view.current.hitTest(event);
+    const mapView = view.current;
+    if (!mapView) return;
+    const pointerTracker = mapView.on("pointer-move", async (event) => {
+      const response = await mapView.hitTest(event);
       const raster = response.results.find(
         (r: any) => r.layer instanceof ImageryTileLayer && r.type === "raster",
       ) as any;

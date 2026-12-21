@@ -160,7 +160,10 @@ function Events() {
   const state = useContext(AppStateContext);
   const actions = useContext(AppActionsContext);
 
-  actions?.setView("Event tracking");
+  const setView = actions?.setView;
+  useEffect(() => {
+    setView?.("Event tracking");
+  }, [setView]);
 
   // store the value from the query string parameter
   const eventid = Route.useSearch().eventid;
@@ -215,7 +218,7 @@ function Events() {
   const [mobileExposures, setMobileExposures] = useState<boolean>(false);
 
   let map = useRef<Map | null>(null);
-  const view = useRef<MapView>(new MapView());
+  const view = useRef<MapView | null>(null);
 
   const baseLayer = useRef<VectorTileLayer | null>(null);
   const boundariesLayer = useRef<VectorTileLayer | null>(null);
@@ -234,60 +237,6 @@ function Events() {
   // interval that turns the cyclone current-position marker
   const spinTimer = useRef<number | null>(null);
   const groupLayer = useRef<GroupLayer>(null);
-
-  useEffect(() => {
-    // Register click events on the mapView. If the eventid of the symbol graphic
-    // matches an eventid in the events array, load the event polygon and exposure values
-    view.current.on("click", async (event) => {
-      const response = await view.current.hitTest(event);
-      response.results.forEach((a: any) => {
-        events.forEach((i: any) => {
-          if (i.attributes.eventid == a.graphic.attributes.eventid) {
-            focusOnEvent(
-              {
-                longitude: i.geometry.longitude,
-                latitude: i.geometry.latitude,
-              },
-              i.attributes,
-            );
-          }
-        });
-      });
-      // close symbol popup
-      view.current.closePopup();
-    });
-
-    // Register pointer movement on the mapView. Check if the mouse cursor overlaps a
-    // symbol graphic and the symbol graphic contains an object with a FeatureLayer
-    // layer. If true, check if the eventid of the symbol graphic matches an eventid
-    // in the events array and set mouse cursor to pointer style. Otherwise, close
-    // any open popup and set mouse cursor to default style.
-    view.current.on("pointer-move", async (event) => {
-      const response = await view.current.hitTest(event);
-      const hasFeatureLayer = response.results.some(
-        (result) => result.layer instanceof FeatureLayer,
-      );
-      if (hasFeatureLayer) {
-        document.body.style.cursor = "pointer";
-        response.results.forEach((a: any) => {
-          if (a.graphic) {
-            events.forEach((i: any) => {
-              if (i.attributes.eventid == a.graphic.attributes.eventid) {
-                view.current.openPopup({
-                  location: i.geometry,
-                  title: i.attributes.eventname,
-                });
-                return;
-              }
-            });
-          }
-        });
-      } else {
-        document.body.style.cursor = "default";
-        view.current.closePopup();
-      }
-    });
-  }, [events]);
 
   useEffect(() => {
     // When the query string parameter matches an eventid, load the event only once when page loads
@@ -429,21 +378,8 @@ function Events() {
       }
       const minZoom = getMinZoom(window.innerWidth, window.innerHeight);
 
-      // Observe the width and height of the browser viewport to enforce minimum
-      // zoom level
-      const resizeObserver = new ResizeObserver((entries) => {
-        const { width, height } = entries[0].contentRect;
-        const newMinZoom = getMinZoom(width, height);
-        view.current.constraints.minZoom = Math.floor(newMinZoom);
-
-        if (view.current.zoom < newMinZoom) {
-          view.current.zoom = newMinZoom;
-        }
-      });
-      resizeObserver.observe(ref.current);
-
-      // assign properties to mapView
       if (!state) return;
+      // assign properties to mapView
       view.current = new MapView({
         container: ref.current,
         map: map.current,
@@ -473,17 +409,91 @@ function Events() {
       });
 
       // assign the mapView properties to the scalebar zoom measurement
-      scaleBarRef.current.view = view.current;
+      const mapView = view.current;
+      scaleBarRef.current.view = mapView;
+
+      // Observe the width and height of the browser viewport to enforce minimum
+      // zoom level
+      const resizeObserver = new ResizeObserver((entries) => {
+        const { width, height } = entries[0].contentRect;
+        const newMinZoom = getMinZoom(width, height);
+        mapView.constraints.minZoom = Math.floor(newMinZoom);
+
+        if (mapView.zoom < newMinZoom) {
+          mapView.zoom = newMinZoom;
+        }
+      });
+      resizeObserver.observe(ref.current);
 
       // remove all arcgis default ui components
-      view.current.ui.components = [];
+      mapView.ui.components = [];
+      return () => {
+        resizeObserver.disconnect();
+        mapView.destroy();
+        view.current = null;
+      };
     }
-
-    // clean up mapView between state changes
-    return () => {
-      view.current.destroy();
-    };
   }, []);
+
+  useEffect(() => {
+    const mapView = view.current;
+    if (!mapView || !events) return;
+    // Register click events on the mapView. If the eventid of the symbol graphic
+    // matches an eventid in the events array, load the event polygon and exposure values
+    const click = mapView.on("click", async (event) => {
+      const response = await mapView.hitTest(event);
+      response.results.forEach((a: any) => {
+        events.forEach((i: any) => {
+          if (i.attributes.eventid == a.graphic.attributes.eventid) {
+            focusOnEvent(
+              {
+                longitude: i.geometry.longitude,
+                latitude: i.geometry.latitude,
+              },
+              i.attributes,
+            );
+          }
+        });
+      });
+      // close symbol popup
+      mapView.closePopup();
+    });
+
+    // Register pointer movement on the mapView. Check if the mouse cursor overlaps a
+    // symbol graphic and the symbol graphic contains an object with a FeatureLayer
+    // layer. If true, check if the eventid of the symbol graphic matches an eventid
+    // in the events array and set mouse cursor to pointer style. Otherwise, close
+    // any open popup and set mouse cursor to default style.
+    const move = mapView.on("pointer-move", async (event) => {
+      const response = await mapView.hitTest(event);
+      const hasFeatureLayer = response.results.some(
+        (result) => result.layer instanceof FeatureLayer,
+      );
+      if (hasFeatureLayer) {
+        document.body.style.cursor = "pointer";
+        response.results.forEach((a: any) => {
+          if (a.graphic) {
+            events.forEach((i: any) => {
+              if (i.attributes.eventid == a.graphic.attributes.eventid) {
+                mapView.openPopup({
+                  location: i.geometry,
+                  title: i.attributes.eventname,
+                });
+                return;
+              }
+            });
+          }
+        });
+      } else {
+        document.body.style.cursor = "default";
+        mapView.closePopup();
+      }
+    });
+    return () => {
+      click.remove();
+      move.remove();
+    };
+  }, [events]);
 
   // When realtimeExposure value changes, remove exposure layer from map and from group layer
   // that is stacked with the event polygons. Remove existing exposure layers, add new exposure
@@ -884,21 +894,21 @@ function Events() {
     map.current.add(eventFeatureLayer.current); // add events feature layer to map
   }, [state?.dateRange.from, state?.dateRange.to]);
 
-  view.current
-    .whenLayerView(eventFeatureLayer.current as FeatureLayer)
-    .then((layerView) => {
-      var x = `eventtype='${state?.eventFilter}' AND`;
-      var y = `%${state?.countryFilter}%`;
-      if (state?.eventFilter == "AL") {
-        x = "";
-      }
-      if (state?.countryFilter == "All countries") {
-        y = "%";
-      }
-      layerView.filter = {
-        where: `${x} affectedcountries LIKE '${y}'`,
-      };
+  useEffect(() => {
+    const mapView = view.current;
+    const layer = eventFeatureLayer.current;
+    if (!mapView || !layer) return;
+    let active = true;
+    mapView.whenLayerView(layer).then((layerView) => {
+      if (!active) return;
+      const type = state?.eventFilter === "AL" ? "" : `eventtype='${state?.eventFilter}' AND `;
+      const country = state?.countryFilter === "All countries" ? "%" : `%${state?.countryFilter}%`;
+      layerView.filter = { where: `${type}affectedcountries LIKE '${country}'` };
+    }).catch((error) => {
+      if (active) console.error("Could not filter the event layer", error);
     });
+    return () => { active = false; };
+  }, [state?.dateRange.from, state?.dateRange.to, state?.eventFilter, state?.countryFilter]);
 
   // query feature layer
   function highlightCountry(eventid: any) {
@@ -972,7 +982,7 @@ function Events() {
 
           if (combinedExtent) {
             console.log("combinedExtent: ", combinedExtent.toJSON());
-            view.current.goTo(combinedExtent);
+            view.current?.goTo(combinedExtent);
           }
 
           applyPolygon(ascendingFeatures[ascendingFeatures.length - 1]); // Apply the polygon styling from the first feature (or the specified index)
@@ -1271,7 +1281,7 @@ function Events() {
   };
 
   useEffect(() => {
-    view.current.goTo({
+    view.current?.goTo({
       center: [
         state.countryCoordinates.longitude,
         state.countryCoordinates.latitude,
