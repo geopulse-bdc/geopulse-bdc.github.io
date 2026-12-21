@@ -163,7 +163,7 @@ export const CircleChevron = ({ open }: { open: boolean }) => (
   </svg>
 );
 
-// database stack: header "Data Explainer" button (black, as in Figma; was an orange image file)
+// database stack: header "User Guide" button (black, as in Figma; was an orange image file)
 export const DataExplainerIcon = ({ color = "black", size = 15 }: IconProps) => (
   <svg
     width={size}

@@ -141,7 +141,7 @@ export const Header = () => {
   const slideEase = "xl:duration-500 xl:ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none";
   const slide = `xl:transition-transform ${slideEase}`;
 
-  // Column widths snap; the pieces that move (Forward Looking tab, its filters, Data Explainer) glide from
+  // Column widths snap; the pieces that move (Forward Looking tab, its filters, User Guide) glide from
   // their old position with a transform (FLIP). Transforms run on the compositor, so the map loading on
   // the new page can't make the slide stutter (animating grid-template-columns did).
   const flTabRef = useRef<HTMLDivElement>(null);
@@ -515,13 +515,14 @@ export const Header = () => {
           state?.currentView == "Grid" ? (
             <button
               type="button"
+              aria-label="Open User Guide"
               className="flex items-center w-full h-14.75 text-white cursor-pointer text-left outline-none underline-offset-4 focus-visible:underline"
               onClick={() => {
                 setMenuOptions(false);
                 actions?.setDataExplainerState(true);
               }}
             >
-              Data Explainer
+              User Guide
             </button>
           ) : null}
           <div className="flex items-center w-full h-14.75 text-gray-400 cursor-not-allowed">
@@ -1114,6 +1115,7 @@ export const Header = () => {
           >
             <button
               type="button"
+              aria-label="Open User Guide"
               // outline always (so it reads as a box on white); shadow only on the map pages, like the tabs
               // keyboard focus underlines the label (parent is overflow-hidden, so an outline would be clipped)
               className={cn(
@@ -1127,7 +1129,7 @@ export const Header = () => {
             >
               <DataExplainerIcon />
               <span className="font-bold text-black text-xs text-base/5 underline-offset-4 group-focus-visible:underline">
-                Data Explainer
+                User Guide
               </span>
             </button>
           </div>

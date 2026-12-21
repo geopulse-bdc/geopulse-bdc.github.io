@@ -11,7 +11,7 @@
 @theme static {
   /* brand */
   --fundblue: #004c97;
-  --lightblue: #cbe3fa; /* light brand blue: inactive tabs, Data Explainer, light surfaces */
+  --lightblue: #cbe3fa; /* light brand blue: inactive tabs, User Guide, light surfaces */
   --lightgray: #dfdfdf; /* unselected buttons and presets (pairs with --lightblue) */
   --todaygreen: #16c088; /* today's date in calendars */
 

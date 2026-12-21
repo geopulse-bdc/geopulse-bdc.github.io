@@ -191,19 +191,19 @@ export default function () {
         <div className="relative shrink-0 bg-(--fundblue) px-6 pt-6 md:px-12">
           <button
             type="button"
-            aria-label="Close data explainer"
+            aria-label="Close User Guide"
             onClick={close}
             className="absolute right-4 top-4 flex size-9 cursor-pointer items-center justify-center rounded-full outline-none transition-colors hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white"
           >
             <CloseIcon color="white" />
           </button>
           <h2 id="explainer-title" className="text-[28px] font-bold text-white">
-            Data Explainer
+            User Guide
           </h2>
 
           <div
             role="tablist"
-            aria-label="Data Explainer views"
+            aria-label="User Guide views"
             onKeyDown={onTabKeys}
             className="mt-4 flex gap-x-6 overflow-x-auto"
           >
