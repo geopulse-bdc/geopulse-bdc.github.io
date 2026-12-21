@@ -160,7 +160,9 @@ function Events() {
   const state = useContext(AppStateContext);
   const actions = useContext(AppActionsContext);
 
-  actions?.setView("Event tracking");
+  useEffect(() => {
+    actions?.setView("Event tracking");
+  }, [actions]);
 
   // store the value from the query string parameter
   const eventid = Route.useSearch().eventid;
@@ -215,7 +217,7 @@ function Events() {
   const [mobileExposures, setMobileExposures] = useState<boolean>(false);
 
   let map = useRef<Map | null>(null);
-  const view = useRef<MapView>(new MapView());
+  const view = useRef<MapView | null>(null);
 
   const baseLayer = useRef<VectorTileLayer | null>(null);
   const boundariesLayer = useRef<VectorTileLayer | null>(null);

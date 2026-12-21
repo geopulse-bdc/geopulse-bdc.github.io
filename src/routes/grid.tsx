@@ -25,7 +25,9 @@ export const Route = createFileRoute("/grid")({
 function GridView() {
   const state = useContext(AppStateContext);
   const actions = useContext(AppActionsContext);
-  actions?.setView("Event tracking");
+  useEffect(() => {
+    actions?.setView("Event tracking");
+  }, [actions]);
 
   const [position, setPosition] = useState({});
 
@@ -37,7 +39,7 @@ function GridView() {
   let map = useRef<Map | null>(null);
   const vtlayer = useRef<ImageryTileLayer | null>(null);
   const labelsLayer = useRef<VectorTileLayer | null>(null);
-  var view = useRef<MapView>(new MapView());
+  const view = useRef<MapView | null>(null);
 
   useEffect(() => {
     if (ref.current) {

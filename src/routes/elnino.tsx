@@ -125,7 +125,7 @@ function ElninoView() {
   const map = useRef<Map | null>(null);
   const layer = useRef<ImageryTileLayer | null>(null);
   const labelsLayer = useRef<VectorTileLayer | null>(null);
-  const view = useRef<MapView>(new MapView());
+  const view = useRef<MapView | null>(null);
 
   useEffect(() => {
     // A missing file usually comes back from the dev server as index.html
