@@ -242,18 +242,14 @@ function Events() {
   useEffect(() => {
     // When the query string parameter matches an eventid, load the event only once when page loads
     if (events && !eventsList) {
-      if (eventid !== 0 && eventid !== undefined) {
-        events.forEach((e: any) => {
-          if (e.attributes.eventid == eventid) {
-            focusOnEvent(
-              {
-                longitude: e.geometry.longitude,
-                latitude: e.geometry.latitude,
-              },
-              e.attributes,
-            );
-          }
-        });
+      const match = eventid && events.find((item) => item.attributes.eventid == eventid);
+      if (match && match.geometry?.type === "point") {
+        const { longitude, latitude } = match.geometry;
+        if (longitude != null && latitude != null) {
+          focusOnEvent({ longitude, latitude }, match.attributes);
+        } else {
+          actions?.setLoadingOverlay(false);
+        }
       } else {
         actions?.setLoadingOverlay(false);
       }
@@ -852,7 +848,7 @@ function Events() {
     setEventQueryFailed(false);
     map.current.add(layer);
 
-    async function loadEvents() {
+    const loadEvents = async () => {
       try {
         await layer.when();
         if (signal.aborted) return;
@@ -873,7 +869,7 @@ function Events() {
         setEventQueryFailed(true);
         setEvents([]);
       }
-    }
+    };
 
     loadEvents();
     return () => controller.abort();
