@@ -240,68 +240,6 @@ function Events() {
   const groupLayer = useRef<GroupLayer>(null);
 
   useEffect(() => {
-    const mapView = view.current;
-    if (!mapView || !events) return;
-    const layer = eventFeatureLayer.current;
-    if (!layer) return;
-    const byId = new globalThis.Map<string, Graphic>();
-    for (const item of events) byId.set(String(item.attributes.eventid), item);
-
-    let disposed = false;
-    let request = 0;
-    let hovered: Graphic | undefined;
-    const hitEvent = async (point: { x: number; y: number }) => {
-      try {
-        const { results } = await mapView.hitTest(point, { include: [layer] });
-        if (disposed || layer !== eventFeatureLayer.current) return;
-        for (const hit of results) {
-          if (hit.type !== "graphic") continue;
-          const item = byId.get(String(hit.graphic.attributes?.eventid));
-          if (item) return item;
-        }
-      } catch (error) {
-        if (!disposed && layer === eventFeatureLayer.current) console.error(error);
-      }
-    };
-    const clearHover = () => {
-      request++;
-      if (!hovered) return;
-      hovered = undefined;
-      document.body.style.cursor = "";
-      mapView.closePopup();
-    };
-    const click = mapView.on("click", async (event) => {
-      clearHover();
-      const item = await hitEvent(event);
-      if (item?.geometry?.type !== "point") return;
-      const { longitude, latitude } = item.geometry;
-      if (longitude != null && latitude != null) {
-        focusOnEvent({ longitude, latitude }, item.attributes);
-      }
-    });
-    const move = mapView.on("pointer-move", async (event) => {
-      const current = ++request;
-      const item = await hitEvent(event);
-      if (current !== request || item === hovered) return;
-      if (item?.geometry?.type !== "point") return clearHover();
-      hovered = item;
-      document.body.style.cursor = "pointer";
-      mapView.openPopup({
-        location: item.geometry,
-        title: item.attributes.eventname,
-      });
-    });
-    const leave = mapView.on("pointer-leave", clearHover);
-    return () => {
-      disposed = true;
-      click.remove();
-      move.remove();
-      leave.remove();
-      clearHover();
-    };
-  }, [events]);
-
-  useEffect(() => {
     // When the query string parameter matches an eventid, load the event only once when page loads
     if (events && !eventsList) {
       if (eventid !== 0 && eventid !== undefined) {
@@ -442,19 +380,6 @@ function Events() {
       const minZoom = getMinZoom(window.innerWidth, window.innerHeight);
 
       if (!state) return;
-      // Observe the width and height of the browser viewport to enforce minimum
-      // zoom level
-      const resizeObserver = new ResizeObserver((entries) => {
-        const { width, height } = entries[0].contentRect;
-        const newMinZoom = getMinZoom(width, height);
-        mapView.constraints.minZoom = Math.floor(newMinZoom);
-
-        if (mapView.zoom < newMinZoom) {
-          mapView.zoom = newMinZoom;
-        }
-      });
-      resizeObserver.observe(ref.current);
-
       // assign properties to mapView
       view.current = new MapView({
         container: ref.current,
@@ -488,6 +413,19 @@ function Events() {
       const mapView = view.current;
       scaleBarRef.current.view = mapView;
 
+      // Observe the width and height of the browser viewport to enforce minimum
+      // zoom level
+      const resizeObserver = new ResizeObserver((entries) => {
+        const { width, height } = entries[0].contentRect;
+        const newMinZoom = getMinZoom(width, height);
+        mapView.constraints.minZoom = Math.floor(newMinZoom);
+
+        if (mapView.zoom < newMinZoom) {
+          mapView.zoom = newMinZoom;
+        }
+      });
+      resizeObserver.observe(ref.current);
+
       // remove all arcgis default ui components
       mapView.ui.components = [];
       return () => {
@@ -497,6 +435,68 @@ function Events() {
       };
     }
   }, []);
+
+  useEffect(() => {
+    const mapView = view.current;
+    if (!mapView || !events) return;
+    const layer = eventFeatureLayer.current;
+    if (!layer) return;
+    const byId = new globalThis.Map<string, Graphic>();
+    for (const item of events) byId.set(String(item.attributes.eventid), item);
+
+    let disposed = false;
+    let request = 0;
+    let hovered: Graphic | undefined;
+    const hitEvent = async (point: { x: number; y: number }) => {
+      try {
+        const { results } = await mapView.hitTest(point, { include: [layer] });
+        if (disposed || layer !== eventFeatureLayer.current) return;
+        for (const hit of results) {
+          if (hit.type !== "graphic") continue;
+          const item = byId.get(String(hit.graphic.attributes?.eventid));
+          if (item) return item;
+        }
+      } catch (error) {
+        if (!disposed && layer === eventFeatureLayer.current) console.error(error);
+      }
+    };
+    const clearHover = () => {
+      request++;
+      if (!hovered) return;
+      hovered = undefined;
+      document.body.style.cursor = "";
+      mapView.closePopup();
+    };
+    const click = mapView.on("click", async (event) => {
+      clearHover();
+      const item = await hitEvent(event);
+      if (item?.geometry?.type !== "point") return;
+      const { longitude, latitude } = item.geometry;
+      if (longitude != null && latitude != null) {
+        focusOnEvent({ longitude, latitude }, item.attributes);
+      }
+    });
+    const move = mapView.on("pointer-move", async (event) => {
+      const current = ++request;
+      const item = await hitEvent(event);
+      if (current !== request || item === hovered) return;
+      if (item?.geometry?.type !== "point") return clearHover();
+      hovered = item;
+      document.body.style.cursor = "pointer";
+      mapView.openPopup({
+        location: item.geometry,
+        title: item.attributes.eventname,
+      });
+    });
+    const leave = mapView.on("pointer-leave", clearHover);
+    return () => {
+      disposed = true;
+      click.remove();
+      move.remove();
+      leave.remove();
+      clearHover();
+    };
+  }, [events]);
 
   // When realtimeExposure value changes, remove exposure layer from map and from group layer
   // that is stacked with the event polygons. Remove existing exposure layers, add new exposure
