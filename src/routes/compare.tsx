@@ -49,7 +49,10 @@ function CompareError({ error }: { error: unknown }) {
 
 function CompareView() {
   const actions = useContext(AppActionsContext);
-  actions?.setView("Compare");
+  const setView = actions?.setView;
+  useEffect(() => {
+    setView?.("Compare");
+  }, [setView]);
 
   const [polygons, setPolygons] = useState<any>(null);
 

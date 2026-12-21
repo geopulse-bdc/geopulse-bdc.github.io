@@ -25,9 +25,10 @@ export const Route = createFileRoute("/grid")({
 function GridView() {
   const state = useContext(AppStateContext);
   const actions = useContext(AppActionsContext);
+  const setView = actions?.setView;
   useEffect(() => {
-    actions?.setView("Event tracking");
-  }, [actions]);
+    setView?.("Event tracking");
+  }, [setView]);
 
   const [position, setPosition] = useState({});
 
@@ -42,47 +43,45 @@ function GridView() {
   const view = useRef<MapView | null>(null);
 
   useEffect(() => {
-    if (ref.current) {
-      // shared basemap, same as the real-time view
-      const { base, boundaries, labels } = createBasemapLayers(); // hillshade disabled, see basemap.ts
-      labelsLayer.current = labels;
-      map.current = new Map({
-        layers: [base, /* hillshade, */ boundaries, labels],
-      });
+    if (!ref.current) return;
+    // shared basemap, same as the real-time view
+    const { base, boundaries, labels } = createBasemapLayers(); // hillshade disabled, see basemap.ts
+    labelsLayer.current = labels;
+    map.current = new Map({
+      layers: [base, /* hillshade, */ boundaries, labels],
+    });
 
-      view.current = new MapView({
-        container: ref.current,
-        map: map.current,
-        zoom: 3,
-        center: [-40.9465, 0.775],
-        constraints: {
-          minZoom: 2,
-          maxZoom: 10,
-        },
-        spatialReference: {
-          wkid: 3857,
-        },
-        viewpoint: position,
-      });
+    view.current = new MapView({
+      container: ref.current,
+      map: map.current,
+      zoom: 3,
+      center: [-40.9465, 0.775],
+      constraints: {
+        minZoom: 2,
+        maxZoom: 10,
+      },
+      spatialReference: {
+        wkid: 3857,
+      },
+      viewpoint: position,
+    });
 
-      view.current.ui.components = [];
+    view.current.ui.components = [];
 
-      // scale bar sits next to the legend (positioned in JSX)
-      if (scaleBarRef.current) scaleBarRef.current.view = view.current;
+    // scale bar sits next to the legend (positioned in JSX)
+    if (scaleBarRef.current) scaleBarRef.current.view = view.current;
 
-      reactiveUtils.watch(
-        () => [view.current.interacting, view.current.viewpoint],
-        ([interacting, viewpoint]) => {
-          if (interacting) {
-          }
-          if (viewpoint) {
-            setPosition(viewpoint);
-          }
-        },
-      );
-    }
+    const mapView = view.current;
+    const watcher = reactiveUtils.watch(
+      () => mapView.viewpoint,
+      (viewpoint) => {
+        if (viewpoint) setPosition(viewpoint);
+      },
+    );
     return () => {
-      view.current.destroy();
+      watcher.remove();
+      mapView.destroy();
+      view.current = null;
     };
   }, []);
 
@@ -240,8 +239,10 @@ function GridView() {
 
   useEffect(() => {
 
-    let pointerTracker = view.current.on("pointer-move", async (event) => {
-      const response = await view.current.hitTest(event);
+    const mapView = view.current;
+    if (!mapView) return;
+    const pointerTracker = mapView.on("pointer-move", async (event) => {
+      const response = await mapView.hitTest(event);
       const hasImageryTileLayer = response.results.some(
         (result) => result.layer instanceof ImageryTileLayer,
       );
