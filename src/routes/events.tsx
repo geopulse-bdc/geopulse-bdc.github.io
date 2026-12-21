@@ -1,3 +1,4 @@
+import type Graphic from "@arcgis/core/Graphic.js";
 // creates file-based routing for tanstack react router
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { z } from "zod";
@@ -9,7 +10,6 @@ import {
   useRef,
   useEffect,
   useLayoutEffect,
-  useCallback,
   useContext,
   type ReactNode,
 } from "react";
@@ -175,7 +175,8 @@ function Events() {
     exposure: string;
     filter: string;
   }>({ exposure: "Population", filter: "Population" });
-  const [events, setEvents] = useState<any>(null);
+  const [events, setEvents] = useState<Graphic[] | null>(null);
+  const [eventQueryFailed, setEventQueryFailed] = useState(false);
   const [focusedEvent, setFocusedEvent] = useState<any>("");
   const [eventsList, setEventsList] = useState<boolean>(false);
   const [eventPopup, setEventPopup] = useState<string>("all events");
@@ -241,72 +242,20 @@ function Events() {
   useEffect(() => {
     // When the query string parameter matches an eventid, load the event only once when page loads
     if (events && !eventsList) {
-      if (eventid !== 0 && eventid !== undefined) {
-        events.forEach((e: any) => {
-          if (e.attributes.eventid == eventid) {
-            focusOnEvent(
-              {
-                longitude: e.geometry.longitude,
-                latitude: e.geometry.latitude,
-              },
-              e.attributes,
-            );
-          }
-        });
+      const match = eventid && events.find((item) => item.attributes.eventid == eventid);
+      if (match && match.geometry?.type === "point") {
+        const { longitude, latitude } = match.geometry;
+        if (longitude != null && latitude != null) {
+          focusOnEvent({ longitude, latitude }, match.attributes);
+        } else {
+          actions?.setLoadingOverlay(false);
+        }
       } else {
         actions?.setLoadingOverlay(false);
       }
       setEventsList(true);
     }
   }, [events]);
-
-  // Every time the eventPopup changes, return the results of the query of the events feature
-  // layer, sorted by end date, then set the events on the events sidebar and the mapView.
-  const queryEvents = useCallback(() => {
-    if (
-      !eventFeatureLayer.current ||
-      !view.current ||
-      !pulseContainerRef.current
-    )
-      return;
-
-    const query = eventFeatureLayer.current!.createQuery();
-    query.returnGeometry = true;
-    query.outFields = ["*"];
-    query.outSpatialReference = view.current.spatialReference;
-    query.maxRecordCountFactor = 5;
-    // let Esri's CDN answer repeat queries instead of the database
-    query.cacheHint = true;
-
-    function runQuery() {
-      eventFeatureLayer
-        .current!.queryFeatures(query)
-        .then((result) => {
-          result.features.forEach((f: any) => {
-            if (!f.geometry) return;
-            var x = result.features
-              .map((feature) => {
-                return {
-                  attributes: feature.attributes,
-                  geometry: feature.geometry,
-                };
-              })
-              .sort(
-                (a, b) =>
-                  Math.floor(Date.parse(b.attributes.todate) / 1000) -
-                  Math.floor(Date.parse(a.attributes.todate) / 1000),
-              );
-            setEvents(x);
-          });
-        })
-        .catch((error) => {
-          console.log(error);
-          // runQuery(); // retry disabled: retrying with no delay flooded the server with "Too many requests"
-        });
-    }
-
-    runQuery();
-  }, []);
 
   // gdacs event polygon feature layer
   const EPISODES_URL =
@@ -438,62 +387,66 @@ function Events() {
   useEffect(() => {
     const mapView = view.current;
     if (!mapView || !events) return;
-    // Register click events on the mapView. If the eventid of the symbol graphic
-    // matches an eventid in the events array, load the event polygon and exposure values
-    const click = mapView.on("click", async (event) => {
-      const response = await mapView.hitTest(event);
-      response.results.forEach((a: any) => {
-        events.forEach((i: any) => {
-          if (i.attributes.eventid == a.graphic.attributes.eventid) {
-            focusOnEvent(
-              {
-                longitude: i.geometry.longitude,
-                latitude: i.geometry.latitude,
-              },
-              i.attributes,
-            );
-          }
-        });
-      });
-      // close symbol popup
-      mapView.closePopup();
-    });
+    const byId = new globalThis.Map<string, Graphic>();
+    for (const item of events) byId.set(String(item.attributes.eventid), item);
 
-    // Register pointer movement on the mapView. Check if the mouse cursor overlaps a
-    // symbol graphic and the symbol graphic contains an object with a FeatureLayer
-    // layer. If true, check if the eventid of the symbol graphic matches an eventid
-    // in the events array and set mouse cursor to pointer style. Otherwise, close
-    // any open popup and set mouse cursor to default style.
-    const move = mapView.on("pointer-move", async (event) => {
-      const response = await mapView.hitTest(event);
-      const hasFeatureLayer = response.results.some(
-        (result) => result.layer instanceof FeatureLayer,
-      );
-      if (hasFeatureLayer) {
-        document.body.style.cursor = "pointer";
-        response.results.forEach((a: any) => {
-          if (a.graphic) {
-            events.forEach((i: any) => {
-              if (i.attributes.eventid == a.graphic.attributes.eventid) {
-                mapView.openPopup({
-                  location: i.geometry,
-                  title: i.attributes.eventname,
-                });
-                return;
-              }
-            });
-          }
-        });
-      } else {
-        document.body.style.cursor = "default";
-        mapView.closePopup();
+    let disposed = false;
+    let request = 0;
+    let hovered: Graphic | undefined;
+    const hitEvent = async (point: { x: number; y: number }) => {
+      const layer = eventFeatureLayer.current;
+      if (!layer) return;
+      try {
+        const { results } = await mapView.hitTest(point, { include: [layer] });
+        if (disposed || layer !== eventFeatureLayer.current) return;
+        for (const hit of results) {
+          if (hit.type !== "graphic") continue;
+          const item = byId.get(String(hit.graphic.attributes?.eventid));
+          if (item) return item;
+          // The layer can draw markers even when the sidebar query failed.
+          if (eventQueryFailed && hit.graphic.attributes?.eventid != null) return hit.graphic;
+        }
+      } catch (error) {
+        if (!disposed && layer === eventFeatureLayer.current) console.error(error);
+      }
+    };
+    const clearHover = () => {
+      request++;
+      if (!hovered) return;
+      hovered = undefined;
+      document.body.style.cursor = "";
+      mapView.closePopup();
+    };
+    const click = mapView.on("click", async (event) => {
+      clearHover();
+      const item = await hitEvent(event);
+      if (item?.geometry?.type !== "point") return;
+      const { longitude, latitude } = item.geometry;
+      if (longitude != null && latitude != null) {
+        focusOnEvent({ longitude, latitude }, item.attributes);
       }
     });
+    const move = mapView.on("pointer-move", async (event) => {
+      const current = ++request;
+      const item = await hitEvent(event);
+      if (current !== request || item === hovered) return;
+      if (item?.geometry?.type !== "point") return clearHover();
+      hovered = item;
+      document.body.style.cursor = "pointer";
+      mapView.openPopup({
+        location: item.geometry,
+        title: item.attributes.eventname,
+      });
+    });
+    const leave = mapView.on("pointer-leave", clearHover);
     return () => {
+      disposed = true;
       click.remove();
       move.remove();
+      leave.remove();
+      clearHover();
     };
-  }, [events]);
+  }, [events, eventQueryFailed]);
 
   // When realtimeExposure value changes, remove exposure layer from map and from group layer
   // that is stacked with the event polygons. Remove existing exposure layers, add new exposure
@@ -886,12 +839,40 @@ function Events() {
         )`,
     });
 
-    // run query on feature layer
-    eventFeatureLayer.current.when(() => {
-      queryEvents();
-    });
+    const layer = eventFeatureLayer.current;
+    const mapView = view.current;
+    if (!mapView) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    setEvents(null);
+    setEventQueryFailed(false);
+    map.current.add(layer);
 
-    map.current.add(eventFeatureLayer.current); // add events feature layer to map
+    const loadEvents = async () => {
+      try {
+        await layer.when();
+        if (signal.aborted) return;
+        const query = layer.createQuery();
+        query.returnGeometry = true;
+        query.outFields = ["*"];
+        query.outSpatialReference = mapView.spatialReference;
+        query.maxRecordCountFactor = 5;
+        query.cacheHint = true;
+        const { features } = await layer.queryFeatures(query, { signal });
+        if (signal.aborted) return;
+        const rows = features.filter((feature) => feature.geometry?.type === "point");
+        rows.sort((a, b) => Date.parse(b.attributes.todate) - Date.parse(a.attributes.todate));
+        setEvents(rows);
+      } catch (error) {
+        if (signal.aborted) return;
+        console.error("Could not load the event list", error);
+        setEventQueryFailed(true);
+        setEvents([]);
+      }
+    };
+
+    loadEvents();
+    return () => controller.abort();
   }, [state?.dateRange.from, state?.dateRange.to]);
 
   useEffect(() => {
@@ -1747,7 +1728,7 @@ function Events() {
                 </div>
                 <div className="text-[12px]">
                   {
-                    events?.filter(
+                    eventQueryFailed ? "List unavailable" : events?.filter(
                       (element: Record<string, any>) =>
                         (element.attributes.eventtype == state?.eventFilter ||
                           state?.eventFilter == "AL") &&
@@ -1757,7 +1738,7 @@ function Events() {
                           state?.countryFilter == "All countries"),
                     ).length
                   }{" "}
-                  {" in date range · "}
+                  {eventQueryFailed ? " · " : " in date range · "}
                   {state?.dateRange.from
                     ? format(state?.dateRange.from, "MMM d")
                     : null}
