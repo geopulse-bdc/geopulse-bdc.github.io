@@ -28,5 +28,6 @@ dist-ssr
 
 # local session change logs
 docs/*.md
+!docs/engineering-foundation.md
 docs/*.docx
 docs/agol-monitor/*
