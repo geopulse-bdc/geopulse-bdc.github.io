@@ -43,7 +43,7 @@ export const Route = createFileRoute("/home")({
 const heroTitle =
   "font-bold text-[40px] pb-5 xl:text-[clamp(40px,calc(10.9svh_-_24px),88px)] leading-none tracking-[-1.816px]";
 const heroSubtitle =
-  "tracking-[-1.089px] text-[16px] md:text-[29px] xl:text-[clamp(17px,2.8svh,28px)]";
+  "tracking-[-1.089px] text-[16px] md:text-[29px] lg:text-[clamp(17px,2.8svh,28px)]";
 
 const categoryDetails: Record<
   string,
@@ -558,8 +558,8 @@ function RouteComponent() {
     <div className="relative isolate bg-white">
       <TopoBackground />
       <div className="flex justify-center">
-        <div className="w-92/100 max-w-500 2xl:h-210 absolute overflow-hidden top-40 pb-16 grid grid-cols-1 lg:grid-cols-[0.5fr_1fr]">
-          <div className="col-span-full flex flex-col gap-y-10 lg:gap-y-30 2xl:justify-between">
+        <div className="w-92/100 max-w-500 absolute top-40 lg:top-[clamp(112px,17svh,160px)] pb-16 grid grid-cols-1 lg:grid-cols-[0.5fr_1fr]">
+          <div className="col-span-full flex flex-col gap-y-10 lg:gap-y-[clamp(24px,calc(30svh_-_165px),120px)]">
             <div className="lg:w-auto max-w-120 lg:max-w-100 grid text-black text-left z-1">
               {Object.entries(categoryDetails).map(([key, details]) => (
                 <div
